@@ -1,0 +1,24 @@
+newmtl concrete
+Kd 1 1 1
+map_Kd textures/concrete_albedo.png
+map_Bump textures/concrete_normal.png
+
+newmtl steel
+Kd 1 1 1
+Ks 0.5 0.5 0.5
+map_Kd textures/steel_albedo.png
+map_Bump textures/steel_normal.png
+
+newmtl panel
+Kd 1 1 1
+map_Kd textures/panel_albedo.png
+map_Bump textures/panel_normal.png
+
+newmtl snow
+Kd 0.92 0.95 1.0
+
+newmtl ice
+Kd 0.55 0.78 0.92
+Ks 0.9 0.95 1.0
+Ns 200
+d 0.6

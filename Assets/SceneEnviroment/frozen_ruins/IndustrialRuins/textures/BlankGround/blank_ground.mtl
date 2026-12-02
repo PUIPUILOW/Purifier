@@ -1,0 +1,4 @@
+newmtl blank_white
+Kd 1 1 1
+map_Kd textures/blank_albedo.png
+map_Bump textures/blank_normal.png

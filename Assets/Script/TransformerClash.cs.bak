@@ -1,0 +1,86 @@
+﻿using UnityEngine;
+
+public class TransformerClash3D : MonoBehaviour
+{
+    public Transform clashVfx;          // 碰撞點的特效（光球 / Particle），可空
+    public float height = 1.3f;         // 離地高度（約胸口）
+    public float gap = 0.5f;            // 兩個變身器之間各留的間隙
+    public float edgeInset = 1.0f;      // 推到底時，離角色多遠停下（要 ≥ gap）
+    public float follow = 20f;
+    public float jitter = 0.03f;        // 對撞時的抖動幅度
+    public float pulseDecay = 6f;
+
+    private Transform a, d;
+    private GameObject leftModel, rightModel;
+    private float shown = 0.5f, target = 0.5f, pulse;
+    private Vector3 vfxBaseScale = Vector3.one;
+    private bool active;
+
+    void Awake()
+    {
+        if (clashVfx) { vfxBaseScale = clashVfx.localScale; clashVfx.gameObject.SetActive(false); }
+    }
+
+    public void Show(Transform attacker, Transform defender, GameObject attackerModel, GameObject defenderModel)
+    {
+        a = attacker; d = defender;
+        leftModel = attackerModel; rightModel = defenderModel;
+        shown = target = 0.5f;
+        active = true;
+        if (leftModel) leftModel.SetActive(true);
+        if (rightModel) rightModel.SetActive(true);
+        if (clashVfx) clashVfx.gameObject.SetActive(true);
+        Apply();
+    }
+
+    public void Hide()
+    {
+        active = false;
+        if (leftModel) leftModel.SetActive(false);
+        if (rightModel) rightModel.SetActive(false);
+        if (clashVfx) clashVfx.gameObject.SetActive(false);
+    }
+
+    public void SetValue(float v) => target = v;   // 0~1，1 = 發動方完勝
+    public void Pulse() => pulse = 1f;             // 每按一下呼叫
+
+    void Update()
+    {
+        if (!active) return;
+        shown = Mathf.Lerp(shown, target, 1f - Mathf.Exp(-follow * Time.unscaledDeltaTime));
+        pulse = Mathf.MoveTowards(pulse, 0f, pulseDecay * Time.unscaledDeltaTime);
+        Apply();
+    }
+
+    void Apply()
+    {
+        if (a == null || d == null) return;
+
+        float dir = Mathf.Sign(d.position.z - a.position.z);          // 發動方 → 被吸方的方向
+        float startZ = a.position.z + dir * edgeInset;                // 發動方這邊的終點
+        float endZ = d.position.z - dir * edgeInset;                // 被吸方這邊的終點
+        float z = Mathf.Lerp(startZ, endZ, shown);
+
+        // 抖動：平時很小，按下時變大
+        Vector3 shake = new Vector3(0f, Random.Range(-1f, 1f), Random.Range(-1f, 1f)) * jitter * (0.3f + pulse);
+
+        float x = a.position.x;
+        float y = a.position.y + height;
+
+        if (leftModel)
+        {
+            leftModel.transform.position = new Vector3(x, y, z - dir * gap) + shake;
+            leftModel.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0f, dir));
+        }
+        if (rightModel)
+        {
+            rightModel.transform.position = new Vector3(x, y, z + dir * gap) + shake;
+            rightModel.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 0f, -dir));
+        }
+        if (clashVfx)
+        {
+            clashVfx.position = new Vector3(x, y, z);
+            clashVfx.localScale = vfxBaseScale * (1f + pulse * 0.6f);
+        }
+    }
+}
